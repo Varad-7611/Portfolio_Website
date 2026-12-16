@@ -1,56 +1,33 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Initializing Typed.js (guarded: a blocked/failed CDN must never break the rest of the page)
-    try {
-        const typedTarget = document.querySelector('#typed-text');
-        if (typedTarget) {
-            if (typeof Typed !== 'undefined') {
-                new Typed('#typed-text', {
-                    strings: [
-                        'Building the future with <span class="gradient-text">Agentic AI</span>',
-                        'Crafting intelligent <span class="gradient-text">RAG Systems</span>',
-                        'Architecting with <span class="gradient-text">LLMs & ML</span>',
-                        'Innovating in <span class="gradient-text">Data Science</span>'
-                    ],
-                    typeSpeed: 60,
-                    backSpeed: 30,
-                    loop: true,
-                    contentType: 'html'
-                });
-            } else {
-                typedTarget.innerHTML = 'Building the future with <span class="gradient-text">Agentic AI</span>';
-            }
-        }
-    } catch (typedError) {
-        const typedTarget = document.querySelector('#typed-text');
-        if (typedTarget && !typedTarget.innerHTML) {
-            typedTarget.textContent = 'AI & Data Science Engineer';
-        }
-    }
+    // Initializing Typed.js
+    const typed = new Typed('#typed-text', {
+        strings: [
+            'Building the future with <span class="gradient-text">Agentic AI</span>',
+            'Crafting intelligent <span class="gradient-text">RAG Systems</span>',
+            'Architecting with <span class="gradient-text">LLMs & ML</span>',
+            'Innovating in <span class="gradient-text">Data Science</span>'
+        ],
+        typeSpeed: 60,
+        backSpeed: 30,
+        loop: true,
+        contentType: 'html'
+    });
 
 
-    // Reveal Animations on Scroll (with fallback so content is never stuck invisible)
-    const revealElement = (el) => el.classList.add('active');
-    let observer = null;
-    if ('IntersectionObserver' in window) {
-        observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    revealElement(entry.target);
-                }
-            });
-        }, { threshold: 0.1 });
-
-        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-    } else {
-        document.querySelectorAll('.reveal').forEach(revealElement);
-    }
-    const observeReveal = (el) => {
-        if (observer) {
-            observer.observe(el);
-        } else {
-            revealElement(el);
-        }
+    // Reveal Animations on Scroll
+    const observerOptions = {
+        threshold: 0.1
     };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('active');
+            }
+        });
+    }, observerOptions);
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 
     // Magnetic Button Effect
     const buttons = document.querySelectorAll('.btn');
@@ -113,10 +90,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 3D Tilt Effect for Glass Cards (reusable so dynamic cards get it too)
-    const attachTilt = (card) => {
-        if (!card || card.dataset.tiltAttached === 'true') return;
-        card.dataset.tiltAttached = 'true';
+    // 3D Tilt Effect for Glass Cards
+    const cards = document.querySelectorAll('.glass-card');
+    cards.forEach(card => {
         card.addEventListener('mousemove', (e) => {
             const rect = card.getBoundingClientRect();
             const x = e.clientX - rect.left;
@@ -138,9 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
         card.addEventListener('mouseleave', () => {
             card.style.transform = `rotateX(0deg) rotateY(0deg)`;
         });
-    };
-
-    document.querySelectorAll('.glass-card').forEach(attachTilt);
+    });
 
     // Pro Animated Background (Particle System)
     const canvas = document.getElementById('bg-canvas');
@@ -445,8 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let lastFocusedAchievement = null;
 
     function openAchievement(achievement, trigger) {
-        if (!lightboxModal || !lightboxTitle || !lightboxImgWrapper) return;
-        lastFocusedAchievement = trigger || null;
+        lastFocusedAchievement = trigger;
         lightboxTitle.textContent = achievement.title;
         lightboxImgWrapper.replaceChildren();
         lightboxImgWrapper.scrollTop = 0;
@@ -456,81 +429,41 @@ document.addEventListener('DOMContentLoaded', () => {
             evidenceImage.src = encodeURI(image);
             evidenceImage.alt = `${achievement.title} evidence ${index + 1}`;
             evidenceImage.loading = 'lazy';
-            evidenceImage.onerror = () => {
-                evidenceImage.alt = `Evidence image not found: ${achievement.title}`;
-                evidenceImage.style.display = 'none';
-            };
             lightboxImgWrapper.appendChild(evidenceImage);
         });
 
         lightboxModal.classList.add('active');
         lightboxModal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
-        if (lightboxCloseBtn) lightboxCloseBtn.focus();
+        lightboxCloseBtn.focus();
     }
 
     function closeAchievement() {
-        if (!lightboxModal) return;
         lightboxModal.classList.remove('active');
         lightboxModal.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
-        if (lastFocusedAchievement && typeof lastFocusedAchievement.focus === 'function') {
-            lastFocusedAchievement.focus();
-        }
+        lastFocusedAchievement.focus();
         lastFocusedAchievement = null;
     }
 
-    if (achievementsGrid) {
-        achievementsGrid.replaceChildren();
-        achievements.forEach((achievement) => {
-            const card = document.createElement('button');
-            card.type = 'button';
-            card.className = 'achievement-card glass-card reveal';
-            card.setAttribute('aria-label', `View ${achievement.title} evidence`);
+    achievements.forEach((achievement) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'achievement-card glass-card reveal';
+        card.setAttribute('aria-label', `View ${achievement.title} evidence`);
+        card.innerHTML = `
+            <span class="achievement-card-title">${achievement.title}</span>
+            <span class="achievement-card-description">${achievement.desc}</span>
+        `;
+        card.addEventListener('click', () => openAchievement(achievement, card));
+        achievementsGrid.appendChild(card);
+        observer.observe(card);
+    });
 
-            const thumb = document.createElement('span');
-            thumb.className = 'achievement-thumb';
-            thumb.setAttribute('aria-hidden', 'true');
-            const thumbImg = document.createElement('img');
-            thumbImg.src = encodeURI(achievement.images[0]);
-            thumbImg.alt = '';
-            thumbImg.loading = 'lazy';
-            thumbImg.onerror = () => {
-                thumb.classList.add('achievement-thumb-fallback');
-                thumbImg.remove();
-            };
-            thumb.appendChild(thumbImg);
-            if (achievement.images.length > 1) {
-                const count = document.createElement('span');
-                count.className = 'achievement-count';
-                count.textContent = `+${achievement.images.length - 1}`;
-                thumb.appendChild(count);
-            }
-
-            const title = document.createElement('span');
-            title.className = 'achievement-card-title';
-            title.textContent = achievement.title;
-
-            const desc = document.createElement('span');
-            desc.className = 'achievement-card-description';
-            desc.textContent = achievement.desc;
-
-            const cta = document.createElement('span');
-            cta.className = 'achievement-card-cta gradient-text';
-            cta.innerHTML = 'View evidence <i class="fas fa-arrow-right" aria-hidden="true"></i>';
-
-            card.append(thumb, title, desc, cta);
-            card.addEventListener('click', () => openAchievement(achievement, card));
-            achievementsGrid.appendChild(card);
-            attachTilt(card);
-            observeReveal(card);
-        });
-    }
-
-    if (lightboxCloseBtn) lightboxCloseBtn.addEventListener('click', closeAchievement);
-    if (lightboxOverlay) lightboxOverlay.addEventListener('click', closeAchievement);
+    lightboxCloseBtn.addEventListener('click', closeAchievement);
+    lightboxOverlay.addEventListener('click', closeAchievement);
     window.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && lightboxModal && lightboxModal.classList.contains('active')) {
+        if (event.key === 'Escape' && lightboxModal.classList.contains('active')) {
             closeAchievement();
         }
     });
